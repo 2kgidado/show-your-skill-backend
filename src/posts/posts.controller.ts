@@ -2,6 +2,7 @@ import { Controller, Post, Get, Body, UseGuards, Req, UseInterceptors, UploadedF
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AuthGuard } from '@nestjs/passport';
 import { PostsService } from './posts.service';
+import { CreatePostDto } from './dto/create-post.dto';
 
 @Controller('posts')
 export class PostsController {
@@ -10,8 +11,8 @@ export class PostsController {
   @UseGuards(AuthGuard('jwt'))
   @Post()
   @UseInterceptors(FileInterceptor('file'))
-  async createPost(@Req() req: any, @Body() dto: any, @UploadedFile() file?: any) {
-    return this.postsService.createPost(req.user.user_id, dto, file);
+  async createPost(@Req() req: any, @Body() dto: CreatePostDto, @UploadedFile() file?: any) {
+    return this.postsService.createPost(req.user.user_id || req.user.userId || req.user.sub, dto, file);
   }
 
   @Get()

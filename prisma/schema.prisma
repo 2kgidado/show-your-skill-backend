@@ -1954,6 +1954,7 @@ model post_shares {
 }
 
 model posts {
+  post_scores post_scores[]
   post_id                     String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id                     String                        @db.Uuid
   skill_id                    String                        @db.Uuid
@@ -3031,6 +3032,7 @@ model user_trust_scores {
 }
 
 model users {
+  post_scores post_scores[]
   user_id                                                                    String                                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   username                                                                   String                                 @unique @db.VarChar(50)
   email                                                                      String                                 @unique @db.VarChar(255)
@@ -3886,4 +3888,18 @@ enum verification_type {
   Skill
   Certificate
   Organization
+}
+
+model post_scores {
+  score_id    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  post_id     String   @db.Uuid
+  user_id     String   @db.Uuid
+  score_value Int
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  posts posts @relation(fields: [post_id], references: [post_id], onDelete: Cascade)
+  users users @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+
+  @@unique([user_id, post_id], map: "unique_user_post_score")
 }
