@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -41,4 +41,18 @@ export class OpportunityService {
       },
     });
   }
+
+
+  async apply(opportunityId: string, userId: string, dto: any) {
+    if (!userId) { throw new BadRequestException("Missing userId in token."); }
+    const opp = await this.prisma.opportunities.findUnique({ where: { opportunity_id: opportunityId } });
+    if (!opp) { throw new NotFoundException("Ba a sami wannan opportunity din ba."); }
+    if (opp.status !== "Open") { throw new BadRequestException("Wannan opportunity ba a bude yake ba a yanzu."); }
+    if (opp.created_by === userId) { throw new BadRequestException("Ba za ka iya yin apply a kan opportunity din da kai ka kirkira ba."); }
+    const existing = await this.prisma.applications.findUnique({ where: { opportunity_id_applicant_id: { opportunity_id: opportunityId, applicant_id: userId } } });
+    if (existing) { throw new ConflictException("Ka riga ka yi apply a kan wannan opportunity din."); }
+    const application = await this.prisma.applications.create({ data: { opportunity_id: opportunityId, applicant_id: userId, cover_message: dto && dto.cover_message ? dto.cover_message : null, portfolio_url: dto && dto.portfolio_url ? dto.portfolio_url : null, resume_url: dto && dto.resume_url ? dto.resume_url : null, status: "Pending" } });
+    return { message: "An tura application dinka cikin nasara.", application };
+  }
 }
+

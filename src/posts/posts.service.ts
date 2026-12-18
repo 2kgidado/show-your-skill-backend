@@ -109,19 +109,68 @@ export class PostsService {
     };
   }
 
-  async getAllPosts() {
-    return await this.prisma.posts.findMany({
-      where: { status: 'Active', visibility: 'Public' },
-      orderBy: { created_at: 'desc' },
-      include: {
-        users: {
-          select: {
-            user_id: true,
-            username: true,
+  async getAllPosts(query: { page?: string | number; limit?: string | number; search?: string; skill_id?: string; category_id?: string; post_type?: string; location?: string } = {}) {
+    const pageNum = Math.max(1, Number(query.page) || 1);
+    const limitNum = Math.min(50, Math.max(1, Number(query.limit) || 10));
+    const skip = (pageNum - 1) * limitNum;
+
+    const where: any = {
+      status: 'Active',
+      visibility: 'Public',
+    };
+
+    if (query.skill_id) {
+      where.skill_id = query.skill_id;
+    }
+
+    if (query.post_type) {
+      where.post_type = query.post_type;
+    }
+
+    if (query.location) {
+      where.location = { contains: query.location, mode: 'insensitive' };
+    }
+
+    if (query.category_id) {
+      where.skills = { is: { category_id: query.category_id } };
+    }
+
+    if (query.search && query.search.trim().length > 0) {
+      const q = query.search.trim();
+      where.OR = [
+        { caption: { contains: q, mode: 'insensitive' } },
+        { skills: { is: { skill_name: { contains: q, mode: 'insensitive' } } } },
+        { users: { is: { username: { contains: q, mode: 'insensitive' } } } },
+      ];
+    }
+
+    const [items, total] = await Promise.all([
+      this.prisma.posts.findMany({
+        where,
+        skip,
+        take: limitNum,
+        orderBy: { created_at: 'desc' },
+        include: {
+          users: {
+            select: {
+              user_id: true,
+              username: true,
+            },
           },
+          skills: true,
         },
-        skills: true,
+      }),
+      this.prisma.posts.count({ where }),
+    ]);
+
+    return {
+      items,
+      pagination: {
+        total,
+        page: pageNum,
+        limit: limitNum,
+        totalPages: Math.max(1, Math.ceil(total / limitNum)),
       },
-    });
+    };
   }
 }
