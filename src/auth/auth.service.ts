@@ -23,14 +23,10 @@ export class AuthService {
       };
 
       try {
-        return await this.prisma.users.create({
-          data: { ...userData, password_hash: hashedPassword },
-        });
+        const __u1 = await this.prisma.users.create({ data: { ...userData, password_hash: hashedPassword } }); const { password_hash: _h1, password: _p1, ...__s1 } = (__u1 as any); return __s1;
       } catch (err1) {
         try {
-          return await this.prisma.users.create({
-            data: { ...userData, password: hashedPassword },
-          });
+          const __u2 = await this.prisma.users.create({ data: { ...userData, password: hashedPassword } }); const { password_hash: _h2, password: _p2, ...__s2 } = (__u2 as any); return __s2;
         } catch (err2) {
           throw err1;
         }
