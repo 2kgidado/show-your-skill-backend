@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, BadRequestException, ConflictException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcryptjs';
@@ -35,10 +35,7 @@ export class AuthService {
           throw err1;
         }
       }
-    } catch (error: any) {
-      console.error('SIGNUP PRISMA ERROR:', error);
-      throw new BadRequestException(error?.message || 'Signup failed');
-    }
+    } catch (error: any) { const code = error?.code ?? error?.cause?.code; if (code === 'P2002') throw new ConflictException('Wannan email ko username ya riga ya yi amfani da shi.'); console.error('SIGNUP PRISMA ERROR:', error); throw error; }
   }
 
   async login(dto: any) {
