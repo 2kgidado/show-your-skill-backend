@@ -1,8 +1,17 @@
-import { Controller, Post, Get, Body, Query, UseGuards, Req, UseInterceptors, UploadedFile } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { Controller, Post, Get, Body, Query, Req, UseGuards, UseInterceptors, UploadedFile, BadRequestException } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { PostsService } from './posts.service';
 import { CreatePostDto } from './dto/create-post.dto';
+
+function parsePositiveInt(val: string | undefined, name: string): number | undefined {
+  if (val === undefined || val === '') return undefined;
+  const num = Number(val);
+  if (!Number.isInteger(num) || num <= 0) {
+    throw new BadRequestException(`${name} must be a positive integer.`);
+  }
+  return num;
+}
 
 @Controller('posts')
 export class PostsController {
@@ -12,7 +21,13 @@ export class PostsController {
   @Post()
   @UseInterceptors(FileInterceptor('file'))
   async createPost(@Req() req: any, @Body() dto: CreatePostDto, @UploadedFile() file?: any) {
-    const uid = req.user.user_id ? req.user.user_id : (req.user.userId ? req.user.userId : req.user.sub);
+    const uid = req.user?.user_id || req.user?.userId || req.user?.sub;
+    if (!uid) {
+      throw new BadRequestException('Authenticated user ID is missing.');
+    }
+    if (!dto || typeof dto !== 'object') {
+      throw new BadRequestException('Invalid post payload.');
+    }
     return this.postsService.createPost(uid, dto, file);
   }
 
@@ -26,6 +41,16 @@ export class PostsController {
     @Query('post_type') postType?: string,
     @Query('location') location?: string,
   ) {
-    return this.postsService.getAllPosts({ page, limit, search, skill_id: skillId, category_id: categoryId, post_type: postType, location });
+    const parsedPage = parsePositiveInt(page, 'page');
+    const parsedLimit = parsePositiveInt(limit, 'limit');
+    return this.postsService.getAllPosts({
+      page: parsedPage !== undefined ? String(parsedPage) : undefined,
+      limit: parsedLimit !== undefined ? String(parsedLimit) : undefined,
+      search,
+      skill_id: skillId,
+      category_id: categoryId,
+      post_type: postType,
+      location,
+    });
   }
 }
