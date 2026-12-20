@@ -1,3 +1,4 @@
+import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 
@@ -13,6 +14,7 @@ async function bootstrap() {
     credentials: true,
   });
 
+  app.useGlobalFilters(new PrismaExceptionFilter());
   await app.listen(process.env.PORT ?? 3000, '0.0.0.0');
 }
 bootstrap();
