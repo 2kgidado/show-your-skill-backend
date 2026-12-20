@@ -6,12 +6,12 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  const allowedOrigins = (process.env.CORS_ORIGINS ?? '')
+  const allowedOrigins = ((process.env.CORS_ORIGIN ?? process.env.CORS_ORIGINS) ?? '')
     .split(',')
     .map((o) => o.trim().replace(/\/+$/, ''))
     .filter(Boolean);
 
-  console.log('CORS_ORIGINS:', JSON.stringify(process.env.CORS_ORIGINS));
+  console.log('CORS_ORIGINS:', JSON.stringify((process.env.CORS_ORIGIN ?? process.env.CORS_ORIGINS)));
   app.enableCors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
