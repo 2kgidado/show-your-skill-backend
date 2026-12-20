@@ -1,4 +1,6 @@
-import { Controller, Get, Post, Param, Body, Query, UseGuards, Request } from '@nestjs/common';
+
+import { Controller, Get, Post, Param, Body, Query, UseGuards, Request, BadRequestException } from '@nestjs/common';
+
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { OpportunityService } from './opportunity.service';
 
@@ -29,9 +31,18 @@ export class OpportunityController {
       } catch {}
     }
     const userId = (req.user && (req.user.user_id || req.user.sub || req.user.id || req.user.userId)) || tokenUserId;
+
+    const validTypes = ['Job', 'Sponsorship', 'Trial', 'Scholarship', 'Internship', 'Investment', 'Remote'];
+    const validStatuses = ['Open', 'Closed', 'Suspended'];
+    if (!body || !validTypes.includes(body.opportunity_type)) {
+      throw new BadRequestException('Invalid opportunity_type.');
+    }
+    if (body.status && !validStatuses.includes(body.status)) {
+      throw new BadRequestException('Invalid status.');
+    }
+
     return this.opportunityService.create(userId, body);
   }
-
 
   @UseGuards(JwtAuthGuard)
   @Post(":id/apply")
@@ -44,4 +55,3 @@ export class OpportunityController {
     return this.opportunityService.apply(id, uid, body);
   }
 }
-
