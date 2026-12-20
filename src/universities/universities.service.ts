@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, ForbiddenException, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -61,9 +61,12 @@ export class UniversitiesService {
     return { ...uni, is_verified: uni.verification_status === 'Verified', admission_videos: admissionVideos, scholarships };
   }
 
-  async verify(id: string) {
+  async verify(id: string, actorUserId?: string) {
     const uni = await this.prisma.organizations.findFirst({ where: { organization_id: id, organization_type: 'University' } });
     if (!uni) throw new NotFoundException('University not found');
+    if (!actorUserId || (uni.owner_user_id && uni.owner_user_id !== actorUserId)) {
+      throw new ForbiddenException('You are not authorized to verify this university');
+    }
     return this.prisma.organizations.update({ where: { organization_id: id }, data: { verification_status: 'Verified', updated_at: new Date() } });
   }
 }

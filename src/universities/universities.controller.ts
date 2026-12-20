@@ -55,8 +55,8 @@ export class UniversitiesController {
   @UseGuards(JwtAuthGuard)
   @Patch(':id/verify')
   verify(@Param("id") id: string, @Request() req) {
-    this.extractUserId(req);
+    const userId = this.extractUserId(req);
     assertValidUuid(id, "university");
-    return this.universitiesService.verify(id);
+    return this.universitiesService.verify(id, userId);
   }
 }
