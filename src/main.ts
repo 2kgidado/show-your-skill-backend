@@ -11,6 +11,7 @@ async function bootstrap() {
     .map((o) => o.trim().replace(/\/+$/, ''))
     .filter(Boolean);
 
+  console.log('CORS_ORIGINS:', JSON.stringify(process.env.CORS_ORIGINS));
   app.enableCors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
