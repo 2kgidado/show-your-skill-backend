@@ -47,11 +47,22 @@ export class OpportunityController {
   @UseGuards(JwtAuthGuard)
   @Post(":id/apply")
   apply(@Param("id") id: string, @Body() body: any, @Request() req) {
+    if (!id || !String(id).trim()) {
+      throw new BadRequestException('Invalid opportunity id.');
+    }
+    if (!body || typeof body !== 'object') {
+      throw new BadRequestException('Application payload is required.');
+    }
+
     const h = (req.headers && (req.headers.authorization || req.headers.Authorization)) || "";
     const tp = h.startsWith("Bearer ") ? h.slice(7) : "";
     let tUid;
     if (tp.split(".").length === 3) { try { const p = JSON.parse(Buffer.from(tp.split(".")[1], "base64url").toString("utf8")); tUid = (p && (p.user_id || p.sub || p.id)); } catch {} }
     const uid = (req.user && (req.user.user_id || req.user.sub || req.user.id || req.user.userId)) || tUid;
+    if (!uid) {
+      throw new BadRequestException('Unable to resolve authenticated user.');
+    }
+
     return this.opportunityService.apply(id, uid, body);
   }
 }
