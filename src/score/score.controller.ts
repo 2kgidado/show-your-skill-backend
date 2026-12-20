@@ -38,7 +38,7 @@ export class ScoreController {
     }
     const rawScore = body ? (body.score_value !== undefined ? body.score_value : body.scoreValue) : undefined;
     const scoreValue = typeof rawScore === "number" ? rawScore : Number(rawScore);
-    if (rawScore === undefined || rawScore === null || rawScore === "" || !Number.isFinite(scoreValue)) {
+    if (rawScore === undefined || rawScore === null || String(rawScore).trim() === "" || !Number.isFinite(scoreValue)) {
       throw new BadRequestException("score_value must be a valid number.");
     }
     return this.scoreService.ratePost(postId, userId, scoreValue);
